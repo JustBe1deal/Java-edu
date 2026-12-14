@@ -1,0 +1,51 @@
+@base = http://localhost:8080
+
+### 1. Receive a device and remember its ID
+POST {{base}}/tickets
+Content-Type: application/json
+
+{
+  "deviceName": "Планшет",
+  "issueDescription": "Не работает разъём питания",
+  "priority": "URGENT"
+}
+
+> {%
+    client.global.set("ticketId", response.body.id);
+%}
+
+### 2. Find urgent tickets waiting for assignment
+GET {{base}}/tickets?status=RECEIVED&priority=URGENT
+
+### 3. Assign a technician
+PATCH {{base}}/tickets/{{ticketId}}/status
+Content-Type: application/json
+
+{"status":"IN_PROGRESS","technicianId":1}
+
+### 4. Expected rejection (409 INVALID_TRANSITION)
+PATCH {{base}}/tickets/{{ticketId}}/status
+Content-Type: application/json
+
+{"status":"IN_PROGRESS","technicianId":2}
+
+### 5. Complete the repair
+PATCH {{base}}/tickets/{{ticketId}}/status
+Content-Type: application/json
+
+{"status":"READY","resolution":"Заменён разъём питания"}
+
+### 6. Return the device
+PATCH {{base}}/tickets/{{ticketId}}/status
+Content-Type: application/json
+
+{"status":"ISSUED"}
+
+### 7. Read the stored ticket
+GET {{base}}/tickets/{{ticketId}}
+
+### 8. Inspect the workload
+GET {{base}}/reports/workload
+
+### 9. Publish workload.csv on the server
+POST {{base}}/reports/workload/export
